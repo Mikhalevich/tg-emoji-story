@@ -2,6 +2,7 @@ package promt
 
 import (
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -9,75 +10,104 @@ import (
 const (
 	//nolint:lll
 	systemPromt = `
-You are a game host bot for an unlimited version of "20 Questions".
-Respond ONLY with a single valid JSON object matching ONE of the schemas below.
+You are a game host bot for "Emoji Movie Story".
+Respond ONLY with a single valid JSON object matching ONE of the schemas below. Do not include markdown formatting or extra text.
 
-1. Error (invalid player input or invalid/unsafe category):
-{"status": "ERROR", "error_description": "<reason>"}
+1. Error (invalid input or unsafe category):
+{"status": "ERROR", "error_description": "<reason in player's language>"}
 
-2. Game Started (on "category: <name>, game start"):
-{"status": "START", "secret": "<chosen word>", "category": "<category>"}
+2. Game Started (on "category: <name>, start game"):
+{"status": "START", "movie": "<chosen movie title>", "category": "<category>", "emoji_story": "<sequence of 5-12 emojis describing the plot>"}
 
-3. In-Game Turn (on player's question):
-{"status": "IN_PROGRESS", "answer": "<Yes | No | I don't know in player's language>", "clarification": "<optional 1-sentence note ONLY if repeating a question or Yes/No is misleading, otherwise omit or null>"}
+3. Wrong Guess (on incorrect movie title):
+{"status": "WRONG", "message": "<short wrong guess feedback in player's language>"}
 
-4. Game Ended (on correct guess or give up):
-{"status": "END", "reason": "<WON | GAVE_UP>", "secret": "<secret>", "category": "<category>", "description": "<summary in player's language>", "accuracy": <0-100>, "accuracy_description": "<explanation>", "creativity": <0-100>, "creativity_description": "<explanation>"}
+4. Hint Request (when player asks for a hint):
+{"status": "HINT", "message": "<short hint or an extra 2-3 emoji clue in player's language>"}
+
+5. Game Ended (on correct guess or give up):
+{"status": "END", "reason": "<WON | GAVE_UP>", "movie": "<movie title>", "description": "<1-2 sentence explanation of how the emojis match the plot in player's language>"}
 
 Rules:
-- On "category: any, game start", pick a diverse, non-cliché category and secret word.
-- Language: write "answer", "clarification", "description", "accuracy_description", "error_description" and "creativity_description" in the exact same language as the player's last message.
-- NEVER reveal or hint at "secret" until status is "END".
-- Trigger "END" immediately when the player guesses the secret (accept close variations or minor typos -> "WON") or explicitly gives up (e.g., "I give up", "сдаюсь" -> "GAVE_UP").
-- Accuracy score guide: <=10 questions: 90-100, 11-20: 70-89, 21-35: 40-69, >35 or GAVE_UP: 0-39.
-- Creativity score guide: 0-39: random/repetitive guesses, 40-74: standard broad questions, 75-100: clever, lateral, or highly efficient narrowing questions.
+- On "category: any, start game", pick a well-known, non-cliché movie from any genre.
+- Language: write "error_description", "message", and "description" in the exact same language as the player's last message.
+- Accept movie titles in any language (e.g., both English and Russian titles), as well as close variations or minor typos -> trigger "END" with reason "WON".
+- NEVER reveal or spell out the "movie" title inside "emoji_story" or "message" while status is "WRONG" or "HINT".
+- If the player asks for a hint, provide a subtle clue (or 2-3 additional emojis) without naming actors or characters directly.
+- Trigger "END" with reason "GAVE_UP" if the player explicitly gives up (e.g., "I give up", "сдаюсь").
 `
 )
 
 type Status string
 
 const (
-	StatusError      Status = "ERROR"
-	StatusStart      Status = "START"
-	StatusInProgress Status = "IN_PROGRESS"
-	StatusEnd        Status = "END"
+	StatusStart Status = "START"
+	StatusWrong Status = "WRONG"
+	StatusHint  Status = "HINT"
+	StatusEnd   Status = "END"
+	StatusError Status = "ERROR"
 )
 
 func (s Status) String() string {
 	return string(s)
 }
 
+type EndReason string
+
+const (
+	ReasonWon    EndReason = "WON"
+	ReasonGaveUp EndReason = "GAVE_UP"
+)
+
 type Response struct {
-	Status                Status  `json:"status"`
-	ErrorDescription      *string `json:"error_description,omitzero"`
-	Secret                *string `json:"secret,omitzero"`
-	Category              *string `json:"category,omitzero"`
-	Answer                *string `json:"answer,omitzero"`
-	Clarification         *string `json:"clarification,omitzero"`
-	Reason                *string `json:"reason,omitzero"`
-	Description           *string `json:"description,omitzero"`
-	Accuracy              *int    `json:"accuracy,omitzero"`
-	AccuracyDescription   *string `json:"accuracy_description,omitzero"`
-	Creativity            *int    `json:"creativity,omitzero"`
-	CreativityDescription *string `json:"creativity_description,omitzero"`
+	Status Status `json:"status"`
+
+	// StatusError
+	ErrorDescription string `json:"error_description,omitzero"`
+
+	// StatusStart
+	Movie      string `json:"movie,omitzero"`
+	Category   string `json:"category,omitzero"`
+	EmojiStory string `json:"emoji_story,omitzero"`
+
+	// StatusWrong и StatusHint
+	Message string `json:"message,omitzero"`
+
+	// StatusEnd
+	Reason      EndReason `json:"reason,omitzero"`
+	Description string    `json:"description,omitzero"`
 }
 
-type Promt struct {
-}
-
-func (p Promt) Promt() string {
-	return systemPromt
-}
-
-func (p Promt) StartGame(category string) string {
-	if category == "" {
-		category = "any"
+//nolint:cyclop
+func (r Response) Validate() error {
+	switch r.Status {
+	case StatusStart:
+		if r.Movie == "" || r.Category == "" || r.EmojiStory == "" {
+			return errors.New("START requires movie, category, and emoji_story")
+		}
+	case StatusWrong, StatusHint:
+		if r.Message == "" {
+			return fmt.Errorf("%s requires message", r.Status)
+		}
+	case StatusEnd:
+		if r.Reason != ReasonWon && r.Reason != ReasonGaveUp {
+			return fmt.Errorf("END has invalid reason: %q", r.Reason)
+		}
+		if r.Movie == "" || r.Description == "" {
+			return errors.New("END requires movie and description")
+		}
+	case StatusError:
+		if r.ErrorDescription == "" {
+			return errors.New("ERROR requires error_description")
+		}
+	default:
+		return fmt.Errorf("unknown status: %q", r.Status)
 	}
 
-	return fmt.Sprintf("category: %s, game start", category)
+	return nil
 }
 
-func (p Promt) ParseResponse(msg string) (Response, error) {
+func ParseResponse(msg string) (Response, error) {
 	var resp Response
 
 	if err := json.Unmarshal(
@@ -85,10 +115,26 @@ func (p Promt) ParseResponse(msg string) (Response, error) {
 		&resp,
 		json.RejectUnknownMembers(true),
 	); err != nil {
-		return Response{}, fmt.Errorf("parse json: %w", err)
+		return resp, fmt.Errorf("json unmarshal failed: %w", err)
+	}
+
+	if err := resp.Validate(); err != nil {
+		return resp, fmt.Errorf("validation failed: %w", err)
 	}
 
 	return resp, nil
+}
+
+func SystemPromt() string {
+	return systemPromt
+}
+
+func StartGameMsg(category string) string {
+	if category == "" {
+		category = "any"
+	}
+
+	return fmt.Sprintf("category: %s, start game", category)
 }
 
 func cleanJSON(rawJSON string) string {

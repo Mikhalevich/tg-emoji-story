@@ -8,9 +8,13 @@ import (
 )
 
 const (
-	//nolint:lll
-	welcomeMsg = `Welcome to the unlimited 20 Questions game.
-In this game, you ask as many yes-or-no questions as you need to figure out my secret person, place, or thing, with no 20-question cap.
+	welcomeMsg = `Welcome to Emoji Movie Story! 🎥🍿
+I will tell you the plot of a famous movie using only emojis — your job is to guess the title!
+How to play:
+1. Choose a movie category (or go with Any for a random pick).
+2. Read the emoji sequence and type your guess in English or your native language.
+3. Stuck? Ask for a hint or type give up to reveal the answer and see how the emojis match the story.
+Ready? Pick a category to begin!
 `
 )
 
