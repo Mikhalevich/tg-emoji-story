@@ -14,42 +14,33 @@ import (
 func (s *Service) Start(
 	ctx context.Context,
 	chatID msginfo.ChatID,
-) error {
+) (promt.Response, game.Game, error) {
 	if s.isGameAlreadyExists(ctx, chatID) {
 		//nolint:wrapcheck
-		return perror.AlreadyExists("game already started")
+		return promt.Response{}, game.Game{}, perror.AlreadyExists("game already started")
 	}
 
-	var (
-		llmPromt promt.Promt
-		msgs     = []string{llmPromt.StartGame("")}
-	)
+	//nolint:mnd
+	msgs := make([]string, 0, 2)
+	msgs = append(msgs, promt.StartGameMsg(""))
 
-	rawContent, err := s.llm.Content(
-		ctx,
-		llmPromt.Promt(),
-		msgs,
-	)
-
+	resp, rawResp, err := s.responseFromLLM(ctx, msgs)
 	if err != nil {
-		return fmt.Errorf("llm content: %w", err)
+		return promt.Response{}, game.Game{}, fmt.Errorf("response from llm: %w", err)
 	}
 
-	rsp, err := llmPromt.ParseResponse(rawContent)
-	if err != nil {
-		return fmt.Errorf("game started response: %w", err)
+	if resp.Status != promt.StatusStart {
+		return promt.Response{}, game.Game{}, fmt.Errorf("invalid respose for start game: %q", resp.Status.String())
 	}
 
-	if rsp.Status != promt.StatusStart {
-		return fmt.Errorf("invalid respose for start game: %q", rsp.Status.String())
-	}
+	msgs = append(msgs, rawResp)
 
 	newGame := game.Game{
 		ID:       game.IDFromString(uuid.NewV7().String()),
 		ChatID:   chatID,
 		Status:   game.StatusInProgress,
-		Secret:   toString(rsp.Secret),
-		Category: toString(rsp.Category),
+		Secret:   resp.Movie,
+		Category: resp.Category,
 	}
 
 	if err := s.transator.Transaction(ctx, func(ctx context.Context) error {
@@ -57,18 +48,16 @@ func (s *Service) Start(
 			return fmt.Errorf("create game: %w", err)
 		}
 
-		msgs = append(msgs, rawContent)
-
 		if err := s.repository.AddMessages(ctx, newGame.ID, msgs); err != nil {
 			return fmt.Errorf("add game messages: %w", err)
 		}
 
 		return nil
 	}); err != nil {
-		return fmt.Errorf("transaction: %w", err)
+		return promt.Response{}, game.Game{}, fmt.Errorf("transaction: %w", err)
 	}
 
-	return nil
+	return resp, newGame, nil
 }
 
 func (s *Service) isGameAlreadyExists(ctx context.Context, chatID msginfo.ChatID) bool {
@@ -78,4 +67,30 @@ func (s *Service) isGameAlreadyExists(ctx context.Context, chatID msginfo.ChatID
 	}
 
 	return true
+}
+
+func (s *Service) responseFromLLM(
+	ctx context.Context,
+	msgs []string,
+) (promt.Response, string, error) {
+	rawContent, err := s.llm.Content(
+		ctx,
+		promt.SystemPromt(),
+		msgs,
+	)
+
+	if err != nil {
+		return promt.Response{}, "", fmt.Errorf("llm content: %w", err)
+	}
+
+	resp, err := promt.ParseResponse(rawContent)
+	if err != nil {
+		return promt.Response{}, "", fmt.Errorf("game started response: %w", err)
+	}
+
+	if err := resp.Validate(); err != nil {
+		return promt.Response{}, "", fmt.Errorf("validate response: %w", err)
+	}
+
+	return resp, rawContent, nil
 }

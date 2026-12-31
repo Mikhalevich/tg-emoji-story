@@ -4,15 +4,26 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/game"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/msginfo"
+	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/promt"
 )
 
 type GameService interface {
-	Start(ctx context.Context, chatID msginfo.ChatID) error
+	Start(
+		ctx context.Context,
+		chatID msginfo.ChatID,
+	) (promt.Response, game.Game, error)
 }
 
 type NotificationService interface {
-	StartGame(ctx context.Context, chatID msginfo.ChatID) error
+	QuestionReply(
+		ctx context.Context,
+		chatID msginfo.ChatID,
+		resp promt.Response,
+		secret string,
+		category string,
+	) error
 }
 
 type Usecase struct {
@@ -34,11 +45,18 @@ func (u *Usecase) StartGame(
 	ctx context.Context,
 	chatID msginfo.ChatID,
 ) error {
-	if err := u.gameService.Start(ctx, chatID); err != nil {
+	resp, currGame, err := u.gameService.Start(ctx, chatID)
+	if err != nil {
 		return fmt.Errorf("game service start: %w", err)
 	}
 
-	if err := u.notificationService.StartGame(ctx, chatID); err != nil {
+	if err := u.notificationService.QuestionReply(
+		ctx,
+		chatID,
+		resp,
+		currGame.Secret,
+		currGame.Category,
+	); err != nil {
 		return fmt.Errorf("start game notification: %w", err)
 	}
 
