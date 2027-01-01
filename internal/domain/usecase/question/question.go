@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/game"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/msginfo"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/promt"
 )
@@ -14,7 +13,7 @@ type GameService interface {
 		ctx context.Context,
 		chatID msginfo.ChatID,
 		question string,
-	) (promt.Response, game.Game, error)
+	) (promt.Response, error)
 }
 
 type NofificationService interface {
@@ -22,8 +21,6 @@ type NofificationService interface {
 		ctx context.Context,
 		chatID msginfo.ChatID,
 		resp promt.Response,
-		secret string,
-		category string,
 	) error
 }
 
@@ -47,7 +44,7 @@ func (u *Usecase) Question(
 	chatID msginfo.ChatID,
 	question string,
 ) error {
-	reply, currGame, err := u.gameService.Question(ctx, chatID, question)
+	reply, err := u.gameService.Question(ctx, chatID, question)
 	if err != nil {
 		return fmt.Errorf("qustion: %w", err)
 	}
@@ -56,8 +53,6 @@ func (u *Usecase) Question(
 		ctx,
 		chatID,
 		reply,
-		currGame.Secret,
-		currGame.Category,
 	); err != nil {
 		return fmt.Errorf("question reply: %w", err)
 	}
