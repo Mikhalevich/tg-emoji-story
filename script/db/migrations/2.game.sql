@@ -14,7 +14,7 @@ CREATE TABLE game(
     category TEXT NOT NULL
 );
 
-CREATE INDEX one_active_game_idx ON game(chat_id, status) WHERE status = 'in_progress';
+CREATE UNIQUE INDEX one_active_game_idx ON game(chat_id, status) WHERE status = 'in_progress';
 
 CREATE TABLE game_message(
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,

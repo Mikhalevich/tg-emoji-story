@@ -17,7 +17,7 @@ Respond ONLY with a single valid JSON object matching ONE of the schemas below. 
 {"status": "ERROR", "error_description": "<reason in player's language>"}
 
 2. Game Started (on "category: <name>, start game"):
-{"status": "START", "movie": "<chosen movie title>", "category": "<category>", "emoji_story": "<sequence of 5-12 emojis describing the plot>"}
+{"status": "START", "secret": "<chosen movie title>", "category": "<category>", "emoji_story": "<sequence of 5-12 emojis describing the plot>"}
 
 3. Wrong Guess (on incorrect movie title):
 {"status": "WRONG", "message": "<short wrong guess feedback in player's language>"}
@@ -26,13 +26,13 @@ Respond ONLY with a single valid JSON object matching ONE of the schemas below. 
 {"status": "HINT", "message": "<short hint or an extra 2-3 emoji clue in player's language>"}
 
 5. Game Ended (on correct guess or give up):
-{"status": "END", "reason": "<WON | GAVE_UP>", "movie": "<movie title>", "description": "<1-2 sentence explanation of how the emojis match the plot in player's language>"}
+{"status": "END", "reason": "<WON | GAVE_UP>", "show_secret": "<movie title in player's language>", "show_category": "<category in player's language>", "description": "<1-2 sentence explanation of how the emojis match the plot in player's language>"}
 
 Rules:
 - On "category: any, start game", pick a well-known, non-cliché movie from any genre.
-- Language: write "error_description", "message", and "description" in the exact same language as the player's last message.
+- Language: write "error_description", "message", "show_secret", "show_category", and "description" in the exact same language as the player's last message.
 - Accept movie titles in any language (e.g., both English and Russian titles), as well as close variations or minor typos -> trigger "END" with reason "WON".
-- NEVER reveal or spell out the "movie" title inside "emoji_story" or "message" while status is "WRONG" or "HINT".
+- NEVER reveal or spell out the "secret" title inside "emoji_story" or "message" while status is "START", "WRONG", or "HINT".
 - If the player asks for a hint, provide a subtle clue (or 2-3 additional emojis) without naming actors or characters directly.
 - Trigger "END" with reason "GAVE_UP" if the player explicitly gives up (e.g., "I give up", "сдаюсь").
 `
@@ -66,7 +66,7 @@ type Response struct {
 	ErrorDescription string `json:"error_description,omitzero"`
 
 	// StatusStart
-	Movie      string `json:"movie,omitzero"`
+	Secret     string `json:"secret,omitzero"`
 	Category   string `json:"category,omitzero"`
 	EmojiStory string `json:"emoji_story,omitzero"`
 
@@ -74,15 +74,17 @@ type Response struct {
 	Message string `json:"message,omitzero"`
 
 	// StatusEnd
-	Reason      EndReason `json:"reason,omitzero"`
-	Description string    `json:"description,omitzero"`
+	Reason       EndReason `json:"reason,omitzero"`
+	ShowSecret   string    `json:"show_secret,omitzero"`
+	ShowCategory string    `json:"show_category,omitzero"`
+	Description  string    `json:"description,omitzero"`
 }
 
 //nolint:cyclop
 func (r Response) Validate() error {
 	switch r.Status {
 	case StatusStart:
-		if r.Movie == "" || r.Category == "" || r.EmojiStory == "" {
+		if r.Secret == "" || r.Category == "" || r.EmojiStory == "" {
 			return errors.New("START requires movie, category, and emoji_story")
 		}
 	case StatusWrong, StatusHint:
@@ -93,8 +95,8 @@ func (r Response) Validate() error {
 		if r.Reason != ReasonWon && r.Reason != ReasonGaveUp {
 			return fmt.Errorf("END has invalid reason: %q", r.Reason)
 		}
-		if r.Movie == "" || r.Description == "" {
-			return errors.New("END requires movie and description")
+		if r.ShowSecret == "" || r.ShowCategory == "" || r.Description == "" {
+			return errors.New("END requires movie, category and description")
 		}
 	case StatusError:
 		if r.ErrorDescription == "" {

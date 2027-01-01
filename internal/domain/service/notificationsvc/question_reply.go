@@ -12,10 +12,8 @@ func (s *Service) QuestionReply(
 	ctx context.Context,
 	chatID msginfo.ChatID,
 	resp promt.Response,
-	secret string,
-	category string,
 ) error {
-	msgType, msg := s.makeQuestionReplyMsg(resp, secret, category)
+	msgType, msg := s.makeQuestionReplyMsg(resp)
 
 	if err := s.sender.SendMessage(
 		ctx,
@@ -33,8 +31,6 @@ func (s *Service) QuestionReply(
 
 func (s *Service) makeQuestionReplyMsg(
 	resp promt.Response,
-	secret string,
-	category string,
 ) (msginfo.MessageType, string) {
 	switch resp.Status {
 	case promt.StatusStart:
@@ -50,8 +46,8 @@ func (s *Service) makeQuestionReplyMsg(
 		return msginfo.MessageTypeMarkdown, fmt.Sprintf(
 			"%s\n*%s* \\(%s\\)",
 			s.escaper.EscapeMarkdown(resp.Description),
-			s.escaper.EscapeMarkdown(secret),
-			s.escaper.EscapeMarkdown(category),
+			s.escaper.EscapeMarkdown(resp.ShowSecret),
+			s.escaper.EscapeMarkdown(resp.ShowCategory),
 		)
 	}
 
