@@ -7,10 +7,15 @@ import (
 	"github.com/Mikhalevich/tgbot"
 
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/button"
+	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/msginfo"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/perror"
 )
 
-func (t *TGHandler) DefaultCallbackQuery(ctx context.Context, msg tgbot.Message, operations tgbot.Operations) error {
+func (t *TGHandler) DefaultCallbackQuery(
+	ctx context.Context,
+	msg tgbot.Message,
+	operations tgbot.Operations,
+) error {
 	if msg.Data == "" {
 		return nil
 	}
@@ -37,6 +42,21 @@ func (t *TGHandler) DefaultCallbackQuery(ctx context.Context, msg tgbot.Message,
 
 	if btn.IsDeleteAfterProcess {
 		operations.DeleteMessage(ctx, msg.ChatID, msg.MessageID)
+	}
+
+	return nil
+}
+
+func (t *TGHandler) cbStartGame(
+	ctx context.Context,
+	msg tgbot.Message,
+	btn *button.Button,
+) error {
+	if err := t.startGameUsecase.StartGame(
+		ctx,
+		msginfo.ChatIDFromInt64(msg.ChatID),
+	); err != nil {
+		return fmt.Errorf("start game: %w", err)
 	}
 
 	return nil

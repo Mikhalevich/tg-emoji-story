@@ -4,6 +4,13 @@ import (
 	"context"
 
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/msginfo"
+	"github.com/Mikhalevich/tg-emoji-story/internal/domain/usecase/preparegame"
+	"github.com/Mikhalevich/tg-emoji-story/internal/domain/usecase/question"
+)
+
+var (
+	_ preparegame.NotificationService = (*Service)(nil)
+	_ question.NotificationService    = (*Service)(nil)
 )
 
 type Sender interface {

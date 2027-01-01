@@ -17,6 +17,7 @@ func IDFromString(id string) ID {
 type Status string
 
 const (
+	StatusPending    Status = "pending"
 	StatusInProgress Status = "in_progress"
 	StatusCompleted  Status = "completed"
 )

@@ -14,9 +14,14 @@ func (s *Service) Question(
 	chatID msginfo.ChatID,
 	question string,
 ) (promt.Response, error) {
-	currGame, err := s.repository.GetActiveGameByChatID(ctx, chatID)
+	currGame, err := s.repository.GetGameByStatusAndChatID(
+		ctx,
+		chatID,
+		game.StatusInProgress,
+	)
+
 	if err != nil {
-		return promt.Response{}, fmt.Errorf("get active game by chat_id: %w", err)
+		return promt.Response{}, fmt.Errorf("get active game: %w", err)
 	}
 
 	msgs, err := s.repository.GetMessages(ctx, currGame.ID)
@@ -41,10 +46,11 @@ func (s *Service) Question(
 		}
 
 		if resp.Status == promt.StatusEnd {
-			if err := s.repository.CompleteGame(
+			if err := s.repository.UpdateGameStatus(
 				ctx,
 				currGame.ID,
 				game.StatusCompleted,
+				game.StatusInProgress,
 			); err != nil {
 				return fmt.Errorf("complete game: %w", err)
 			}

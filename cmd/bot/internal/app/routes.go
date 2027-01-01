@@ -9,7 +9,7 @@ import (
 func makeRoutes(tbot *tgbot.TGBot, handler *tghandler.TGHandler) {
 	tbot.AddMiddleware(handler.ErrorMiddleware)
 
-	tbot.AddMenuCommand("start_game", "start game", handler.StartGame)
+	tbot.AddMenuCommand("game", "start game", handler.PrepareGame)
 
 	tbot.AddTextCommand("start", handler.Start)
 

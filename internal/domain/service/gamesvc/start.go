@@ -3,11 +3,9 @@ package gamesvc
 import (
 	"context"
 	"fmt"
-	"uuid"
 
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/game"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/msginfo"
-	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/perror"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/promt"
 )
 
@@ -15,14 +13,19 @@ func (s *Service) Start(
 	ctx context.Context,
 	chatID msginfo.ChatID,
 ) (promt.Response, error) {
-	if s.isGameAlreadyExists(ctx, chatID) {
-		//nolint:wrapcheck
-		return promt.Response{}, perror.AlreadyExists("game already started")
+	currGame, err := s.repository.GetGameByStatusAndChatID(
+		ctx,
+		chatID,
+		game.StatusPending,
+	)
+
+	if err != nil {
+		return promt.Response{}, fmt.Errorf("get pending game: %w", err)
 	}
 
 	//nolint:mnd
 	msgs := make([]string, 0, 2)
-	msgs = append(msgs, promt.StartGameMsg(""))
+	msgs = append(msgs, promt.StartGameMsg(currGame.Category))
 
 	resp, rawResp, err := s.responseFromLLM(ctx, msgs)
 	if err != nil {
@@ -35,20 +38,21 @@ func (s *Service) Start(
 
 	msgs = append(msgs, rawResp)
 
-	newGame := game.Game{
-		ID:       game.IDFromString(uuid.NewV7().String()),
-		ChatID:   chatID,
-		Status:   game.StatusInProgress,
-		Secret:   resp.Secret,
-		Category: resp.Category,
-	}
-
 	if err := s.transator.Transaction(ctx, func(ctx context.Context) error {
-		if err := s.repository.CreateGame(ctx, newGame); err != nil {
+		if err := s.repository.UpdateGameStatus(
+			ctx,
+			currGame.ID,
+			game.StatusInProgress,
+			game.StatusPending,
+		); err != nil {
 			return fmt.Errorf("create game: %w", err)
 		}
 
-		if err := s.repository.AddMessages(ctx, newGame.ID, msgs); err != nil {
+		if err := s.repository.AddMessages(
+			ctx,
+			currGame.ID,
+			msgs,
+		); err != nil {
 			return fmt.Errorf("add game messages: %w", err)
 		}
 
@@ -58,15 +62,6 @@ func (s *Service) Start(
 	}
 
 	return resp, nil
-}
-
-func (s *Service) isGameAlreadyExists(ctx context.Context, chatID msginfo.ChatID) bool {
-	_, err := s.repository.GetActiveGameByChatID(ctx, chatID)
-	if err != nil && perror.IsType(err, perror.TypeNotFound) {
-		return false
-	}
-
-	return true
 }
 
 func (s *Service) responseFromLLM(
