@@ -43,6 +43,7 @@ func (s *Service) Start(
 			ctx,
 			currGame.ID,
 			game.StatusInProgress,
+			game.StatusPending,
 		); err != nil {
 			return fmt.Errorf("create game: %w", err)
 		}

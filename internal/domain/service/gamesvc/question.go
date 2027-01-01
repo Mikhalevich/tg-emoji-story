@@ -50,6 +50,7 @@ func (s *Service) Question(
 				ctx,
 				currGame.ID,
 				game.StatusCompleted,
+				game.StatusInProgress,
 			); err != nil {
 				return fmt.Errorf("complete game: %w", err)
 			}

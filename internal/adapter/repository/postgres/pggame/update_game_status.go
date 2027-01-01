@@ -13,14 +13,16 @@ import (
 func (p *PgGame) UpdateGameStatus(
 	ctx context.Context,
 	gameID game.ID,
-	status game.Status,
+	newStatus game.Status,
+	prevStatus game.Status,
 ) error {
 	var (
 		query = `
 			UPDATE game SET
-				status = :status
+				status = :new_status
 			WHERE
-				id = :id
+				id = :id AND
+				status = :prev_status
 		`
 	)
 
@@ -29,8 +31,9 @@ func (p *PgGame) UpdateGameStatus(
 		p.transactor.ExtContext(ctx),
 		query,
 		map[string]any{
-			"status": status.String(),
-			"id":     gameID.String(),
+			"new_status":  newStatus.String(),
+			"id":          gameID.String(),
+			"prev_status": prevStatus.String(),
 		},
 	)
 

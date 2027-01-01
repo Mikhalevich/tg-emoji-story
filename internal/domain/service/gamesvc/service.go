@@ -16,8 +16,17 @@ type Transactor interface {
 
 type Repository interface {
 	CreateGame(ctx context.Context, gm game.Game) error
-	UpdateGameStatus(ctx context.Context, gameID game.ID, status game.Status) error
-	UpdateGame(ctx context.Context, updatedGame game.Game) error
+	UpdateGameStatus(
+		ctx context.Context,
+		gameID game.ID,
+		newStatus game.Status,
+		prevStatus game.Status,
+	) error
+	UpdateGame(
+		ctx context.Context,
+		updatedGame game.Game,
+		prevStatus game.Status,
+	) error
 	GetGameByStatusAndChatID(
 		ctx context.Context,
 		chatID msginfo.ChatID,

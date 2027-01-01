@@ -25,7 +25,11 @@ func (s *Service) UpdateCategory(
 
 	pendingGame.Category = category
 
-	if err := s.repository.UpdateGame(ctx, pendingGame); err != nil {
+	if err := s.repository.UpdateGame(
+		ctx,
+		pendingGame,
+		game.StatusPending,
+	); err != nil {
 		return fmt.Errorf("update game: %w", err)
 	}
 
