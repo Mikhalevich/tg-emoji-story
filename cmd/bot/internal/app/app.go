@@ -16,6 +16,7 @@ func Start(
 	ctx context.Context,
 	botCfg config.Bot,
 	buttonProvider tghandler.ButtonProvider,
+	prepareGameUsecase tghandler.PrepareGameUsecase,
 	startGameUsecase tghandler.StartGameUsecase,
 	gameQuestionUsecase tghandler.GameQuestionUsecase,
 	notifier tghandler.Notifier,
@@ -26,6 +27,7 @@ func Start(
 	var (
 		botHandler = tghandler.New(
 			buttonProvider,
+			prepareGameUsecase,
 			startGameUsecase,
 			gameQuestionUsecase,
 			notifier,

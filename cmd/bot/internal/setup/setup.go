@@ -20,6 +20,7 @@ import (
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/service/gamesvc"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/service/messagesvc"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/service/notificationsvc"
+	"github.com/Mikhalevich/tg-emoji-story/internal/domain/usecase/preparegame"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/usecase/question"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/usecase/startgame"
 )
@@ -53,6 +54,7 @@ func StartBot(ctx context.Context, cfg config.Config) error {
 			msgSender,
 		)
 
+		prepareGameUsecase  = preparegame.New(gameService, notificationService)
 		startGameUsecase    = startgame.New(gameService, notificationService)
 		gameQuestionUsecase = question.New(gameService, notificationService)
 	)
@@ -61,6 +63,7 @@ func StartBot(ctx context.Context, cfg config.Config) error {
 		ctx,
 		cfg.Bot,
 		messageService,
+		prepareGameUsecase,
 		startGameUsecase,
 		gameQuestionUsecase,
 		notificationService,

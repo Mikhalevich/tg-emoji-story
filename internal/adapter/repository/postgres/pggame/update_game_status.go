@@ -4,12 +4,13 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/jmoiron/sqlx"
+
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/game"
 	"github.com/Mikhalevich/tg-emoji-story/internal/domain/model/perror"
-	"github.com/jmoiron/sqlx"
 )
 
-func (p *PgGame) CompleteGame(
+func (p *PgGame) UpdateGameStatus(
 	ctx context.Context,
 	gameID game.ID,
 	status game.Status,

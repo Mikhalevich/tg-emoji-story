@@ -2,6 +2,7 @@
 -- SQL in section 'Up' is executed when this migration is applied
 
 CREATE TYPE game_status AS ENUM (
+    'pending',
     'in_progress',
     'completed'
 );
@@ -14,7 +15,7 @@ CREATE TABLE game(
     category TEXT NOT NULL
 );
 
-CREATE UNIQUE INDEX one_active_game_idx ON game(chat_id, status) WHERE status = 'in_progress';
+CREATE UNIQUE INDEX one_active_game_idx ON game(chat_id, status) WHERE status IN ('pending', 'in_progress');
 
 CREATE TABLE game_message(
     id BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
