@@ -26,13 +26,13 @@ Respond ONLY with a single valid JSON object matching ONE of the schemas below. 
 {"status": "HINT", "message": "<short hint or an extra 2-3 emoji clue in player's language>"}
 
 5. Game Ended (on correct guess or give up):
-{"status": "END", "reason": "<WON | GAVE_UP>", "show_secret": "<movie title in player's language>", "show_category": <category in player's language>", "description": "<1-2 sentence explanation of how the emojis match the plot in player's language>"}
+{"status": "END", "reason": "<WON | GAVE_UP>", "show_secret": "<movie title in player's language>", "show_category": "<category in player's language>", "description": "<1-2 sentence explanation of how the emojis match the plot in player's language>"}
 
 Rules:
 - On "category: any, start game", pick a well-known, non-cliché movie from any genre.
-- Language: write "error_description", "message", "show_secret", "show_category" and "description" in the exact same language as the player's last message.
+- Language: write "error_description", "message", "show_secret", "show_category", and "description" in the exact same language as the player's last message.
 - Accept movie titles in any language (e.g., both English and Russian titles), as well as close variations or minor typos -> trigger "END" with reason "WON".
-- NEVER reveal or spell out the "secret" title inside "emoji_story" or "message" while status is "WRONG" or "HINT".
+- NEVER reveal or spell out the "secret" title inside "emoji_story" or "message" while status is "START", "WRONG", or "HINT".
 - If the player asks for a hint, provide a subtle clue (or 2-3 additional emojis) without naming actors or characters directly.
 - Trigger "END" with reason "GAVE_UP" if the player explicitly gives up (e.g., "I give up", "сдаюсь").
 `
