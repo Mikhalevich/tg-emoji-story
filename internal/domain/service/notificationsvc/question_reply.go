@@ -46,7 +46,7 @@ func (s *Service) makeQuestionReplyMsg(
 		return msginfo.MessageTypeMarkdown, fmt.Sprintf(
 			"%s\n*%s* \\(%s\\)",
 			s.escaper.EscapeMarkdown(resp.Description),
-			s.escaper.EscapeMarkdown(resp.ShowMovie),
+			s.escaper.EscapeMarkdown(resp.ShowSecret),
 			s.escaper.EscapeMarkdown(resp.ShowCategory),
 		)
 	}

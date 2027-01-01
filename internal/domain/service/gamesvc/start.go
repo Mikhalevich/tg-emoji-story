@@ -39,7 +39,7 @@ func (s *Service) Start(
 		ID:       game.IDFromString(uuid.NewV7().String()),
 		ChatID:   chatID,
 		Status:   game.StatusInProgress,
-		Secret:   resp.Movie,
+		Secret:   resp.Secret,
 		Category: resp.Category,
 	}
 
